@@ -176,7 +176,7 @@ async def reg_gssk(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"👤 {d['name']} | 🎂 {d['geb']}\n"
         f"💼 {d['qual']}\n"
         f"🪪 §34a: {d['p34']} | Sachkunde: {d['sk']} | GSSK: {d['gssk']}\n"
-        f"🔗 @{user.username or '—'} | 🕐 {datetime.now().strftime('%d.%m.%Y %H:%M")})
+        f"🔗 @{user.username or '—'} | 🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}")
     await update.message.reply_text(
         f"✅ *Registrierung erfolgreich!*\n\n"
         f"👤 {d['name']} | 🎂 {d['geb']}\n"
