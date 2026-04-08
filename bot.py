@@ -22,6 +22,21 @@ ADMIN_CHAT_ID = int(os.environ.get("ADMIN_CHAT_ID", "123456789"))
 KANAL_ID      = os.environ.get("KANAL_ID", "@dein_kanal")
 GRUPPE_ID     = int(os.environ.get("GRUPPE_ID", "0"))
 
+# Alle Admins — Hauptadmin + bis zu 2 weitere
+_admin2 = os.environ.get("ADMIN2_ID", "0")
+_admin3 = os.environ.get("ADMIN3_ID", "0")
+ALLE_ADMINS = [ADMIN_CHAT_ID]
+if _admin2 != "0": ALLE_ADMINS.append(int(_admin2))
+if _admin3 != "0": ALLE_ADMINS.append(int(_admin3))
+
+async def notify_alle_admins(bot, text, reply_markup=None):
+    """Sendet eine Nachricht an alle Admins."""
+    for admin_id in ALLE_ADMINS:
+        try:
+            await bot.send_message(chat_id=admin_id, text=text, parse_mode="Markdown", reply_markup=reply_markup)
+        except Exception as e:
+            logger.warning(f"Admin {admin_id} nicht erreichbar: {e}")
+
 logging.basicConfig(format="%(asctime)s - %(levelname)s - %(message)s", level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -156,13 +171,12 @@ async def reg_gssk(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
     d = context.user_data
     save_mitarbeiter(user.id, d["name"], d["geb"], d["qual"], d["p34"], d["sk"], d["gssk"], user.username)
-    await context.bot.send_message(chat_id=ADMIN_CHAT_ID,
-        text=f"🆕 *Neuer Mitarbeiter*\n\n"
-             f"👤 {d['name']} | 🎂 {d['geb']}\n"
-             f"💼 {d['qual']}\n"
-             f"🪪 §34a: {d['p34']} | Sachkunde: {d['sk']} | GSSK: {d['gssk']}\n"
-             f"🔗 @{user.username or '—'} | 🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}",
-        parse_mode="Markdown")
+    await notify_alle_admins(context.bot,
+        f"🆕 *Neuer Mitarbeiter*\n\n"
+        f"👤 {d['name']} | 🎂 {d['geb']}\n"
+        f"💼 {d['qual']}\n"
+        f"🪪 §34a: {d['p34']} | Sachkunde: {d['sk']} | GSSK: {d['gssk']}\n"
+        f"🔗 @{user.username or '—'} | 🕐 {datetime.now().strftime('%d.%m.%Y %H:%M")})
     await update.message.reply_text(
         f"✅ *Registrierung erfolgreich!*\n\n"
         f"👤 {d['name']} | 🎂 {d['geb']}\n"
@@ -226,9 +240,9 @@ async def lohn_bestaetigung(update: Update, context: ContextTypes.DEFAULT_TYPE):
             InlineKeyboardButton("✅ Erledigt", callback_data=f"erledigt_{aid}"),
             InlineKeyboardButton("📩 Antworten", callback_data=f"antworten_{aid}"),
         ]])
-        await context.bot.send_message(chat_id=ADMIN_CHAT_ID,
-            text=f"📄 *Lohnabrechnung #{aid}*\n\n👤 {m[1]} | 🎂 {m[2]}\n💼 {m[3]}\n📅 {monat}\n🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}",
-            parse_mode="Markdown", reply_markup=kb)
+        await notify_alle_admins(context.bot,
+            f"📄 *Lohnabrechnung #{aid}*\n\n👤 {m[1]} | 🎂 {m[2]}\n💼 {m[3]}\n📅 {monat}\n🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}",
+            kb)
         await update.message.reply_text("✅ *Anfrage gesendet!*", parse_mode="Markdown", reply_markup=haupt_menu())
     else:
         await update.message.reply_text("❌ Abgebrochen.", reply_markup=haupt_menu())
@@ -263,9 +277,9 @@ async def urlaub_bestaetigung(update: Update, context: ContextTypes.DEFAULT_TYPE
             InlineKeyboardButton("❌ Abgelehnt", callback_data=f"abgelehnt_{aid}"),
             InlineKeyboardButton("📩 Antworten", callback_data=f"antworten_{aid}"),
         ]])
-        await context.bot.send_message(chat_id=ADMIN_CHAT_ID,
-            text=f"🏖️ *Urlaubsantrag #{aid}*\n\n👤 {m[1]} | 🎂 {m[2]}\n💼 {m[3]}\n📅 {von} → {bis}\n📝 {grund}\n🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}",
-            parse_mode="Markdown", reply_markup=kb)
+        await notify_alle_admins(context.bot,
+            f"🏖️ *Urlaubsantrag #{aid}*\n\n👤 {m[1]} | 🎂 {m[2]}\n💼 {m[3]}\n📅 {von} → {bis}\n📝 {grund}\n🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}",
+            kb)
         await update.message.reply_text("✅ *Urlaubsantrag gesendet!*", parse_mode="Markdown", reply_markup=haupt_menu())
     else:
         await update.message.reply_text("❌ Abgebrochen.", reply_markup=haupt_menu())
@@ -277,9 +291,9 @@ async def frage_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     frage = update.message.text.strip()
     aid = save_anfrage(user.id, m[1], "Frage", frage)
     kb = InlineKeyboardMarkup([[InlineKeyboardButton("📩 Antworten", callback_data=f"antworten_{aid}")]])
-    await context.bot.send_message(chat_id=ADMIN_CHAT_ID,
-        text=f"❓ *Frage #{aid}*\n\n👤 {m[1]} | 💼 {m[3]}\n❓ {frage}\n🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}",
-        parse_mode="Markdown", reply_markup=kb)
+    await notify_alle_admins(context.bot,
+        f"❓ *Frage #{aid}*\n\n👤 {m[1]} | 💼 {m[3]}\n❓ {frage}\n🕐 {datetime.now().strftime('%d.%m.%Y %H:%M')}",
+        kb)
     await update.message.reply_text("✅ *Frage gesendet!*", parse_mode="Markdown", reply_markup=haupt_menu())
     return ConversationHandler.END
 
